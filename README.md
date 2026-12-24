@@ -1,6 +1,6 @@
 <!-- Written by build.py. Edit that file, not this one. -->
 
-<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/activity-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/activity-dark.svg"><source media="(max-width: 600px)" srcset="panels/activity-light-narrow.svg"><img src="panels/activity-light.svg" width="100%" alt="1,512 contributions since 2022: 83% commits, 8% issues, 9% pull requests."></picture></a>
+<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/activity-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/activity-dark.svg"><source media="(max-width: 600px)" srcset="panels/activity-light-narrow.svg"><img src="panels/activity-light.svg" width="100%" alt="1,518 contributions since 2022: 84% commits, 8% issues, 8% pull requests."></picture></a>
 
 ### Open source contributions
 
