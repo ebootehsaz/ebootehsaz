@@ -1,16 +1,29 @@
-### Hi there 👋
+<!-- Written by build.py. Edit that file, not this one. -->
 
-<!--
-**ebootehsaz/ebootehsaz** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/hero-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/hero-dark.svg"><source media="(max-width: 600px)" srcset="panels/hero-light-narrow.svg"><img src="panels/hero-light.svg" width="100%" alt="Ethan Bootehsaz. A drone flies over a relief map of my GitHub activity."></picture></a>
 
-Here are some ideas to get you started:
+### Projects
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+<a href="https://github.com/ebootehsaz/Human-Detection-in-Drone-Imagery-for-Search-and-Rescue-Operations-main"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/search-and-rescue-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/search-and-rescue-dark.svg"><source media="(max-width: 600px)" srcset="panels/search-and-rescue-light-narrow.svg"><img src="panels/search-and-rescue-light.svg" width="100%" alt="Search and rescue vision for drones. Built for drones to spot people on the ground with no signal, using a fine-tuned YOLOv8 model. Prototyped and demoed on an iPhone. Swift, Core ML."></picture></a>
+
+<a href="https://github.com/ebootehsaz/webvuln"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/web-attack-lab-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/web-attack-lab-dark.svg"><source media="(max-width: 600px)" srcset="panels/web-attack-lab-light-narrow.svg"><img src="panels/web-attack-lab-light.svg" width="100%" alt="Web attack lab. A deliberately vulnerable app that teaches stored XSS and CSRF, including how an attack gets past SameSite cookies. Python, Flask."></picture></a>
+
+<a href="https://github.com/ebootehsaz/LasorSensorCounting"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/laser-tripwire-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/laser-tripwire-dark.svg"><source media="(max-width: 600px)" srcset="panels/laser-tripwire-light-narrow.svg"><img src="panels/laser-tripwire-light.svg" width="100%" alt="Laser tripwire for robots. Turns a broken laser beam into a live object count that any part of a robot can subscribe to. ROS, Python, C++."></picture></a>
+
+<a href="https://github.com/ebootehsaz/Analysis-and-Detection-of-PCOS"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/clinical-screening-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/clinical-screening-dark.svg"><source media="(max-width: 600px)" srcset="panels/clinical-screening-light-narrow.svg"><img src="panels/clinical-screening-light.svg" width="100%" alt="PCOS screening from clinical data. Tested a neural network against logistic regression on 541 patient records. The simpler model won, at 86% accuracy. TensorFlow, scikit-learn."></picture></a>
+
+<a href="https://github.com/SWEES-news"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/news-bias-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/news-bias-dark.svg"><source media="(max-width: 600px)" srcset="panels/news-bias-light-narrow.svg"><img src="panels/news-bias-light.svg" width="100%" alt="AI news bias analysis. Checks articles for political bias using an LLM and vector search. React, Flask, MongoDB."></picture></a>
+
+<a href="https://github.com/NYU-Robomaster-Ultraviolet/Main-Repository-Type-A"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/robot-firmware-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/robot-firmware-dark.svg"><source media="(max-width: 600px)" srcset="panels/robot-firmware-light-narrow.svg"><img src="panels/robot-firmware-light.svg" width="100%" alt="Competition robot firmware. Motor control for the sentry robot&#x27;s dual feeder and four-flywheel launcher, plus the serial link to its vision computer. C++, STM32, PID."></picture></a>
+
+<a href="https://github.com/harrisonjpearl/ASL2Speech"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/sign-to-speech-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/sign-to-speech-dark.svg"><source media="(max-width: 600px)" srcset="panels/sign-to-speech-light-narrow.svg"><img src="panels/sign-to-speech-light.svg" width="100%" alt="Sign language to speech prototype. A team prototype for turning signing into spoken audio. Next.js, Python."></picture></a>
+
+<a href="https://github.com/ebootehsaz/dodgerswin"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/event-alerts-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/event-alerts-dark.svg"><source media="(max-width: 600px)" srcset="panels/event-alerts-light-narrow.svg"><img src="panels/event-alerts-light.svg" width="100%" alt="Serverless event alerts. Checks a live sports API on a schedule, applies the business rules and pushes alerts through webhooks, with no server to run. GitHub Actions, webhooks."></picture></a>
+
+<a href="https://github.com/ebootehsaz/zoom-recording-analytics"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/meeting-analytics-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/meeting-analytics-dark.svg"><source media="(max-width: 600px)" srcset="panels/meeting-analytics-light-narrow.svg"><img src="panels/meeting-analytics-light.svg" width="100%" alt="Meeting engagement analytics. Turns a raw Zoom export into who watched, for how long, and how they compare. Python, pandas."></picture></a>
+
+<a href="https://github.com/ebootehsaz/slideshow"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/private-slideshow-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/private-slideshow-dark.svg"><source media="(max-width: 600px)" srcset="panels/private-slideshow-light-narrow.svg"><img src="panels/private-slideshow-light.svg" width="100%" alt="Private photo slideshow. Runs entirely in the browser, so your photos never leave your device. JavaScript."></picture></a>
+
+<a href="https://github.com/ebootehsaz/web-scraping"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/financial-news-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/financial-news-dark.svg"><source media="(max-width: 600px)" srcset="panels/financial-news-light-narrow.svg"><img src="panels/financial-news-light.svg" width="100%" alt="Financial news, condensed. Extracts an article and uses an LLM to return a 60-second brief as structured data, with a choice of model tiers. Python, LLM."></picture></a>
+
+<a href="https://github.com/ebootehsaz/TicTacToe"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/realtime-multiplayer-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/realtime-multiplayer-dark.svg"><source media="(max-width: 600px)" srcset="panels/realtime-multiplayer-light-narrow.svg"><img src="panels/realtime-multiplayer-light.svg" width="100%" alt="Real-time multiplayer on iOS. Keeps two phones in sync through a cloud database, with live updates, turn locking, rematches and invite codes. Swift, Firebase."></picture></a>
