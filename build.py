@@ -9,6 +9,7 @@ Text is drawn as outlines, so it looks the same on every computer.
 """
 import datetime as dt
 import html
+import itertools
 import json
 import math
 import os
@@ -129,12 +130,13 @@ FEATURED = [
 
 # Land tints run from low to high ground, as on an aeronautical chart. The route
 # is magenta because that is the colour of the active route on a flight display.
+# Aircraft carry high-visibility orange, and everything they scan with is green.
 THEMES = {
     "light": {
         "sky": "#dcebf3", "ink": "#14304a", "soft": "#48647c", "route": "#b0125f",
         "open": "#1f6aa8", "grid": "#8fb39a", "side": "#8aa98f", "contour": "#5b4a2e",
         "land": ["#c3dcb8", "#d3e2ae", "#e9e3a0", "#eccb7f", "#dda562", "#c17f4c", "#9d5f40", "#f4efe8"],
-        "body": "#ffffff", "beam": "#b0125f", "blank": "#c6dbe7",
+        "body": "#ffffff", "accent": "#e0601a", "scan": "#08682f", "skin": ["#7f97aa", "#ffffff"], "edge": "#14304a", "disc": "#14304a", "blank": "#c6dbe7",
         "heat": ["#93bf86", "#d8bf4f", "#d98f45", "#ae5b36", "#74321f"],
         "core": ["#c3dcb8", "#eccb7f", "#c17f4c", "#9d5f40"], "rowink": "#14304a", "rowsoft": "#48647c",
     },
@@ -142,7 +144,7 @@ THEMES = {
         "sky": "#12283d", "ink": "#e6f0f6", "soft": "#9db6c8", "route": "#ff5fa8",
         "open": "#6db6ee", "grid": "#457b75", "side": "#183f42", "contour": "#f3dfb4",
         "land": ["#24524f", "#38654f", "#5f7a4b", "#90894a", "#b98d4c", "#cf8a55", "#d9a583", "#f6ebe0"],
-        "body": "#12283d", "beam": "#ff5fa8", "blank": "#1d3a53",
+        "body": "#12283d", "accent": "#ff9d4d", "scan": "#5fdc98", "skin": ["#56738b", "#f3f8fb"], "edge": "#0a1826", "disc": "#b9c0c6", "blank": "#1d3a53",
         "heat": ["#3d7d63", "#94984a", "#d79a4a", "#f08f5e", "#ffe3c8"],
         "core": ["#3d7d63", "#c9a24a", "#d9825a", "#e8b89a"], "rowink": "#e6f0f6", "rowsoft": "#9db6c8",
     },
@@ -418,12 +420,12 @@ class Terrain:
         return list(zip(xs, ys))
 
     def fit(self, layout):
-        """Lower the hills until the drone's route stays clear of the text."""
-        size = layout["drone"]
+        """Lower the hills until the aircraft stays clear of the text and the top edge."""
+        room = layout["room"]
         while True:
             route = self.route(layout["clearance"], layout["reach"])
             clear = all(
-                y - size > (layout["text"][1] if x - size * 1.7 < layout["text"][0] else size * 0.4) for x, y in route
+                y - room > (layout["text"][1] if x - room * 1.7 < layout["text"][0] else room * 0.4) for x, y in route
             )
             if clear or self.box["h"] < 20:
                 return route
@@ -484,8 +486,152 @@ def drone_style(c, scale=1):
         f".leg{{fill:none;stroke:{c['ink']};{line(1.3)}}}.arm{{fill:none;stroke:{c['ink']};{line(3.4)}}}"
         f".motor{{fill:none;stroke:{c['ink']};{line(5.5)}}}"
         f".disc{{fill:{c['ink']};fill-opacity:.1;stroke:{c['ink']};{line(1)}}}"
-        f".blade{{stroke:{c['ink']};{line(3.2)}}}.front{{stroke:{c['route']}}}"
+        f".blade{{stroke:{c['ink']};{line(3.2)}}}.front{{stroke:{c['accent']}}}"
     )
+
+
+# ------------------------------------------------------------------- aircraft
+
+
+class Aircraft:
+    """A shaded solid, seen from above and in front. Its parts are drawn in the order they are added.
+
+    In metres: x runs to the nose, y to the left wingtip and z up.
+    """
+
+    YAW, UP = math.radians(-27), 0.44  # where the nose points on screen, and the sine of the viewer's elevation
+    LIGHT = (-0.46, -0.42, 0.78)
+
+    def __init__(self, theme, scale):
+        self.c, self.scale, self.out = THEMES[theme], scale, []
+
+    def turn(self, p):
+        x, y, z = p
+        c, s = math.cos(self.YAW), math.sin(self.YAW)
+        return x * c - y * s, x * s + y * c, z
+
+    def at(self, p):
+        x, y, z = self.turn(p)
+        return x * self.scale, -(y * self.UP + z * math.sqrt(1 - self.UP**2)) * self.scale
+
+    def path(self, points, close="Z"):
+        return "M" + "L".join("{:.1f} {:.1f}".format(*self.at(p)) for p in points) + close
+
+    def loft(self, rings, line, tip=None):
+        """A skin over cross-sections. The last stretch can have a colour of its own."""
+        centre = lambda points: [sum(v) / len(points) for v in zip(*points)]
+        faces = []
+        for a, b in zip(rings, rings[1:]):
+            colour = tip if b is rings[-1] else None
+            faces += [([a[i - 1], a[i], b[i], b[i - 1]], centre(a + b), colour) for i in range(len(a))]
+        middle = centre([p for ring in rings for p in ring])
+        faces += [(rings[0], middle, None), (rings[-1], middle, tip)]
+
+        up, toward = self.UP, math.sqrt(1 - self.UP**2)
+        seen = []
+        for points, inside, colour in faces:
+            q = [self.turn(p) for p in points]
+            m, n = centre(q), [0, 0, 0]
+            for a, b in zip(q, q[1:] + q[:1]):  # Newell's method for the normal
+                for i in range(3):
+                    n[i] += (a[i - 2] - b[i - 2]) * (a[i - 1] + b[i - 1])
+            size = math.hypot(*n)
+            if size < 1e-9:
+                continue
+            if sum(a * (b - d) for a, b, d in zip(n, m, self.turn(inside))) < 0:
+                size = -size
+            n = [a / size for a in n]
+            if n[2] * up <= n[1] * toward:
+                continue  # faces away from the viewer
+            light = max(0, sum(a * b for a, b in zip(n, self.LIGHT)))
+            low, high = (mix(colour, "#101c2a", 0.45), mix(colour, "#ffffff", 0.12)) if colour else self.c["skin"]
+            tone = mix(low, high, min(1, round((light * 1.12) ** 0.9 * 14) / 14))
+            seen.append((m[2] * up - m[1] * toward, tone, self.path(points)))
+        seen.sort(key=lambda face: face[0])
+        edge = self.c["edge"]
+        self.out.append(f'<path fill="{edge}" stroke="{edge}" stroke-width="{line}" d="{"".join(face[2] for face in seen)}"/>')
+        for tone, run in itertools.groupby(seen, key=lambda face: face[1]):
+            self.out.append(f'<path fill="{tone}" stroke="{tone}" stroke-width=".5" d="{"".join(face[2] for face in run)}"/>')
+
+    def body(self, stations, sides, line):
+        """Stations run from nose to tail: x, half the width, bottom, top."""
+        bend = lambda v: math.copysign(abs(v) ** (2 / 2.3), v)  # a little squarer than an ellipse
+        turns = [2 * math.pi * (i + 0.5) / sides for i in range(sides)]
+        self.loft([
+            [(x, w * bend(math.cos(a)), (low + high) / 2 + (high - low) / 2 * bend(math.sin(a))) for a in turns]
+            for x, w, low, high in stations
+        ], line)
+
+    def wing(self, sections, up=(0, 1), tip=None):
+        """Sections run from root to tip: the leading edge, chord and thickness, which points along `up` in y and z."""
+        shape = [(0, 0), (0.06, 0.55), (0.3, 1), (0.62, 0.72), (1, 0.05), (0.6, -0.3), (0.2, -0.45)]
+        self.loft([
+            [(x - t * chord, y + h * thick * up[0], z + h * thick * up[1]) for t, h in shape]
+            for (x, y, z), chord, thick in sections
+        ], 2.38, tip)
+
+    def seam(self, *points):
+        self.out.append(f'<path fill="none" stroke="{self.c["edge"]}" stroke-width=".7" opacity=".5" d="{self.path(points, "")}"/>')
+
+    def camera(self, p, r):
+        (x, y), r, edge = self.at(p), r * self.scale, self.c["edge"]
+        self.out.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{mix(self.c["skin"][0], edge, 0.45)}" stroke="{edge}" stroke-width=".6"/>'
+            f'<circle cx="{x + r * 0.3:.1f}" cy="{y + r * 0.2:.1f}" r="{r * 0.46:.1f}" fill="{self.c["accent"]}"/>'
+        )
+
+    def propeller(self, p, r, blades):
+        """Spins in the plane across the body."""
+        (x, y), (ax, ay), (bx, by) = self.at(p), self.at((0, 1 / self.scale, 0)), self.at((0, 0, 1 / self.scale))
+        turns, r, tone = [2 * math.pi * i / blades for i in range(blades)], r * self.scale, self.c["disc"]
+        d = "".join(f"M0 0L{r * math.cos(a):.1f} {r * math.sin(a):.1f}" for a in turns)
+        self.out.append(
+            f'<g transform="matrix({ax:.3f} {ay:.3f} {bx:.3f} {by:.3f} {x:.1f} {y:.1f})">'
+            f'<circle r="{r:.1f}" fill="{tone}" fill-opacity=".1" stroke="{tone}" stroke-width=".9" stroke-opacity=".7"/>'
+            f'<path class="spin" fill="none" stroke="{tone}" stroke-width="1.7" d="{d}"/></g>'
+        )
+
+    def lamp(self, p):
+        x, y = self.at(p)
+        self.out.append(
+            f'<g class="lamp" fill="#ff5a4d"><circle cx="{x:.1f}" cy="{y:.1f}" r="4.4" opacity=".28"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.7"/></g>'
+        )
+
+
+def reaper(theme, scale):
+    """An unarmed MQ-9, drawn from the far side to the near side, with its camera at x = 0."""
+    a, accent, eye = Aircraft(theme, scale), THEMES[theme]["accent"], (4, -0.05, -0.72)
+
+    def wing(side, root):
+        a.wing([
+            ((0.75, side * root, -0.05), 1.75, 0.3), ((0.55, side * 3, 0.1), 1.45, 0.22),
+            ((0.2, side * 8.9, 0.42), 0.86, 0.12), ((0.12, side * 10, 0.5), 0.72, 0.08),
+        ], tip=accent)
+        a.seam((-0.62, side * 1.2, 0.1), (-0.52, side * 8.8, 0.46))
+
+    def tail(side):
+        a.wing([
+            ((-3.7, side * 0.2, 0.3), 1.35, 0.12), ((-4.35, side * 1.75, 1.75), 0.95, 0.08), ((-4.5, side * 2.1, 2.08), 0.85, 0.06),
+        ], (-side * 0.7, 0.7), accent)
+
+    a.propeller((-5.45, 0, 0.08), 1.5, 3)
+    wing(1, 0.3)
+    tail(1)
+    a.wing([((-3.9, 0, -0.35), 1.1, 0.1), ((-4.6, 0, -1.45), 0.65, 0.06)], (-1, 0))
+    a.camera(eye, 0.43)
+    a.body([
+        (5.45, 0.05, 0, 0.1), (5.3, 0.25, -0.22, 0.32), (5, 0.42, -0.36, 0.56), (4.5, 0.54, -0.46, 0.78), (3.8, 0.61, -0.52, 0.9),
+        (3.1, 0.61, -0.54, 0.86), (2.3, 0.56, -0.54, 0.68), (1.5, 0.52, -0.53, 0.54), (0, 0.51, -0.52, 0.5), (-2, 0.51, -0.52, 0.5),
+        (-3.4, 0.49, -0.48, 0.5), (-4.4, 0.42, -0.36, 0.46), (-5.1, 0.28, -0.18, 0.32), (-5.4, 0.12, -0.04, 0.18),
+    ], 18, 2.55)
+    a.body([(-1.7, 0.1, 0.4, 0.56), (-2, 0.24, 0.4, 0.84), (-2.9, 0.24, 0.4, 0.82), (-3.9, 0.1, 0.4, 0.56)], 10, 1.19)
+    a.seam((2.6, -0.52, 0.33), (2.45, -0.25, 0.68), (2.45, 0.25, 0.68))
+    tail(-1)
+    wing(-1, 0.42)
+    a.seam((-0.6, -5, 0.28), (-0.95, -5, 0.22))
+    a.lamp((-4.9, -2.12, 2.1))
+    return f'<g transform="translate({-a.at(eye)[0]:.1f} 0)">{"".join(a.out)}</g>'
 
 
 # --------------------------------------------------------------------- panels
@@ -493,12 +639,12 @@ def drone_style(c, scale=1):
 WIDE = {
     "w": 840, "h": 392, "pad": 36, "name": (46, 76), "text": (415, 92),
     "terrain": {"x": 82, "y": 325, "du": 22.4, "dv": 11.4, "shear": 8.4, "h": 176, "slab": 9},
-    "drone": 30, "clearance": 46, "reach": 66, "label": 12.5,
+    "scale": 9, "room": 35, "clearance": 46, "reach": 66, "label": 12.5,
 }
 NARROW = {
     "w": 400, "h": 420, "pad": 22, "name": (36, 60), "text": (335, 76),
     "terrain": {"x": 42, "y": 356, "du": 10.6, "dv": 10.4, "shear": 4.6, "h": 138, "slab": 8},
-    "drone": 22, "clearance": 37, "reach": 84, "label": 12.5,
+    "scale": 6.6, "room": 25, "clearance": 37, "reach": 84, "label": 12.5,
 }
 
 
@@ -510,15 +656,19 @@ def svg(w, h, title, style, body):
 
 
 def flight(route):
-    """Keyframes for the drone and for the edge of the surveyed ground."""
+    """Keyframes for the aircraft, its pitch and the edge of the surveyed ground."""
     end_x, end_y = route[-1]
-    move, wipe = "", ""
+    move, wipe, pitch = "", "", ""
     for i, (x, y) in enumerate(route):
         p = i / (len(route) - 1)
         t = math.acos(1 - 2 * p) / math.pi * 100  # ease in and out
         move += f"{t:.1f}%{{transform:translate({x - end_x:.1f}px,{y - end_y:.1f}px)}}"
         wipe += f"{t:.1f}%{{transform:translateX({x - end_x:.1f}px)}}"
-    return f"@keyframes fly{{{move}}}@keyframes wipe{{{wipe}}}"
+        if i % 3 == 0:
+            (x1, y1), (x2, y2) = route[max(i - 3, 0)], route[min(i + 3, len(route) - 1)]
+            slope = math.degrees(math.atan2(y2 - y1, x2 - x1)) * math.sqrt(math.sin(math.pi * p))  # level at both ends
+            pitch += f"{t:.1f}%{{transform:rotate({slope * 0.55:.1f}deg)}}"
+    return f"@keyframes fly{{{move}}}@keyframes wipe{{{wipe}}}@keyframes pitch{{{pitch}}}"
 
 
 def hero(days, layout, theme):
@@ -545,16 +695,16 @@ def hero(days, layout, theme):
         f".ct{{fill:none;stroke:{c['contour']};stroke-width:7;opacity:.55}}"
         f".route{{fill:none;stroke:{c['route']};stroke-width:2.2}}"
         f".spot{{fill:none;stroke:{c['ink']};stroke-width:1.1}}"
-        f".beam{{fill:{c['beam']};opacity:0}}"
-        + drone_style(c) + "@media (prefers-reduced-motion:no-preference){"
+        f".beam{{fill:{c['scan']};opacity:0}}"
+        "@media (prefers-reduced-motion:no-preference){"
         f".fly{{animation:fly {seconds}s linear .4s both}}.wipe{{animation:wipe {seconds}s linear .4s both}}"
         f".beam{{animation:fly {seconds}s linear .4s both,beam {seconds + 0.6}s linear .4s both}}.late{{animation:late .6s ease-out {seconds + 0.3}s both}}"
-        ".lean{animation:lean 5.9s ease-in-out .2s both}.bob{animation:bob 4s ease-in-out 6.2s infinite}"
-        ".a{animation:spin .5s linear infinite}.b{animation:spin .5s linear infinite reverse}}"
+        f".pitch{{animation:pitch {seconds}s linear .4s both}}.bob{{animation:bob 4s ease-in-out 6.2s infinite}}"
+        ".spin{animation:spin .5s linear infinite}.lamp{animation:lamp 1.6s linear infinite}}"
         "@keyframes spin{to{transform:rotate(360deg)}}@keyframes late{from{opacity:0}}"
-        "@keyframes lean{0%,100%{transform:rotate(0)}15%,75%{transform:rotate(7deg)}}"
-        "@keyframes beam{0%,100%{opacity:0}8%,86%{opacity:.2}}"
-        "@keyframes bob{50%{transform:translateY(-3px)}}" + flight(route)
+        "@keyframes lamp{0%,12%,100%{opacity:1}20%,92%{opacity:.15}}"
+        "@keyframes beam{0%,100%{opacity:0}8%,86%{opacity:.32}}"
+        "@keyframes bob{50%{transform:translateY(-3px) rotate(-1.2deg)}}" + flight(route)
     )
 
     out = [f'<rect class="sky" width="{w}" height="{h}" rx="6"/>', land.slab()]
@@ -580,7 +730,7 @@ def hero(days, layout, theme):
         f'<clipPath id="air"><rect width="{w}" height="{ground:.1f}"/></clipPath>'
         f'<g clip-path="url(#air)"><path class="fly beam" d="M{end_x:.1f} {end_y + 6:.1f}l{-reach * 0.14:.1f} {reach:.1f}h{reach * 0.28:.1f}z"/></g>'
         f'<g class="fly"><g transform="translate({end_x:.1f} {end_y:.1f})">'
-        f'<g class="bob"><g class="lean">{drone(k["drone"])}</g></g></g></g>'
+        f'<g class="bob"><g class="pitch">{reaper(theme, k["scale"])}</g></g></g></g>'
     )
     return svg(w, h, HERO_ALT, style, "".join(out))
 
@@ -600,7 +750,7 @@ def activity(data, layout, theme):
         "path{stroke-linejoin:round;stroke-linecap:round}"
         f".sky{{fill:{c['sky']}}}.ink{{fill:{c['ink']}}}.soft{{fill:{c['soft']}}}.blank{{fill:{c['blank']}}}"
         + "".join(f".h{i}{{fill:{tone}}}" for i, tone in enumerate(c["heat"]))
-        + f".sweep{{fill:{c['route']}}}.edge{{stroke:{c['route']};stroke-width:1.8}}"
+        + f".sweep{{fill:{c['scan']}}}.edge{{stroke:{c['scan']};stroke-width:1.8}}"
         f".grid{{fill:none;stroke:{c['ink']};stroke-width:.7;opacity:.22}}.spot{{fill:none;stroke:{c['ink']};stroke-width:1.1}}"
         + drone_style(c, 0.62)
     )
