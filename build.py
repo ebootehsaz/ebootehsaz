@@ -335,10 +335,10 @@ def svg(w, h, title, style, body):
 
 
 SCOPE_WIDE = {
-    "w": 840, "h": 384, "scope": (206, 194), "stack": (512, 280), "tall": 140, "label": 644, "line": (420, 352, "start"),
+    "w": 840, "h": 384, "scope": (206, 194), "stack": (512, 280), "tall": 140, "label": 644,
 }
 SCOPE_NARROW = {
-    "w": 400, "h": 700, "scope": (200, 192), "stack": (114, 606), "tall": 150, "label": 230, "line": (200, 672, "middle"),
+    "w": 400, "h": 680, "scope": (200, 192), "stack": (114, 606), "tall": 150, "label": 230,
 }
 
 
@@ -355,9 +355,7 @@ def activity(data, layout, theme):
     )
     scope, scope_motion = radar(data["days"], *k["scope"])
     core, core_motion = core_sample(shares(data), k, theme)
-    x, y, anchor = k["line"]
-    line = REGULAR.path(f"Active on {recent(data)} of the last 30 days", x, y, 14, "soft", anchor)
-    body = f'<rect class="sky" width="{k["w"]}" height="{k["h"]}" rx="6"/>{scope}{core}{line}'
+    body = f'<rect class="sky" width="{k["w"]}" height="{k["h"]}" rx="6"/>{scope}{core}'
     motion = f"@media (prefers-reduced-motion:no-preference){{{scope_motion}{core_motion}}}"
     return svg(k["w"], k["h"], activity_alt(data), style + motion, body)
 
@@ -427,7 +425,7 @@ def radar(days, cx, cy):
         ".a{animation:spin .5s linear infinite}.b{animation:spin .5s linear infinite reverse}"
         + "".join(f".w{week}{{animation-delay:{(gap / 2 + (week + 0.5) * turn) / 360 * lap:.2f}s!important}}" for week in range(52))
         + "}@keyframes spin{to{transform:rotate(360deg)}}@keyframes back{to{transform:rotate(-360deg)}}"
-        "@keyframes hide{from{opacity:0}}@keyframes ping{from{opacity:1}to{opacity:.55}}"
+        "@keyframes hide{from{opacity:0}}@keyframes ping{from{opacity:1}to{opacity:.1}}"
         "@media (prefers-reduced-motion:no-preference){"
     )
     return "".join(out), motion
@@ -472,10 +470,6 @@ def core_sample(mixture, k, theme):
     return "".join(out), motion
 
 
-def recent(data):
-    return sum(1 for date in sorted(data["days"])[-30:] if data["days"][date])
-
-
 def shares(data):
     """The mix of work since SINCE, with each year weighing as much as it has contributions. Adds up to 100."""
     weight = {year: sum(n for date, n in data["days"].items() if date.startswith(year)) for year in data["mix"]}
@@ -492,7 +486,7 @@ def shares(data):
 
 def activity_alt(data):
     mixture = ", ".join(f"{share}% {name.lower()}" for name, share in shares(data).items() if share)
-    return f"{sum(data['days'].values()):,} contributions since {SINCE}: {mixture}. Active on {recent(data)} of the last 30 days."
+    return f"{sum(data['days'].values()):,} contributions since {SINCE}: {mixture}."
 
 
 # Drawn on a 34 by 34 grid. "opl" is the blue line; "onl" and "on" are the magenta line and fill.
