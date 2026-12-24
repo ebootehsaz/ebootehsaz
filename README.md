@@ -2,7 +2,7 @@
 
 <a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/hero-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/hero-dark.svg"><source media="(max-width: 600px)" srcset="panels/hero-light-narrow.svg"><img src="panels/hero-light.svg" width="100%" alt="Ethan Bootehsaz. A drone flies over a relief map of my GitHub activity."></picture></a>
 
-### Open source
+### Open source contributions
 
 <a href="https://review.trustedfirmware.org/c/TF-A/trusted-firmware-a/+/56130"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/trusted-firmware-a-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/trusted-firmware-a-dark.svg"><source media="(max-width: 600px)" srcset="panels/trusted-firmware-a-light-narrow.svg"><img src="panels/trusted-firmware-a-light.svg" width="100%" alt="Trusted Firmware-A. Fixed Arm&#x27;s boot firmware build on macOS, where toolchain detection failed with a misleading error."></picture></a>
 
@@ -10,7 +10,11 @@
 
 <a href="https://github.com/PX4/PX4-Autopilot/pull/30553"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/px4-autopilot-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/px4-autopilot-dark.svg"><source media="(max-width: 600px)" srcset="panels/px4-autopilot-light-narrow.svg"><img src="panels/px4-autopilot-light.svg" width="100%" alt="PX4 Autopilot. Gets the drone autopilot&#x27;s tests building on macOS again."></picture></a>
 
-### Projects
+### Activity
+
+<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/activity-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/activity-dark.svg"><source media="(max-width: 600px)" srcset="panels/activity-light-narrow.svg"><img src="panels/activity-light.svg" width="100%" alt="1,512 contributions since 2022: 83% commits, 8% issues, 9% pull requests. Active on 21 of the last 30 days."></picture></a>
+
+### Public projects
 
 <a href="https://github.com/ebootehsaz/Human-Detection-in-Drone-Imagery-for-Search-and-Rescue-Operations-main"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/search-and-rescue-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/search-and-rescue-dark.svg"><source media="(max-width: 600px)" srcset="panels/search-and-rescue-light-narrow.svg"><img src="panels/search-and-rescue-light.svg" width="100%" alt="Search and rescue vision for drones. Built for drones to spot people on the ground with no signal, using a fine-tuned YOLOv8 model. Prototyped and demoed on an iPhone. Swift, Core ML."></picture></a>
 

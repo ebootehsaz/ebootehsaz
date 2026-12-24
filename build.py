@@ -27,7 +27,9 @@ from fontTools.ttLib import TTFont
 LOGIN = "ebootehsaz"
 NAME = "Ethan Bootehsaz"
 HERO_ALT = f"{NAME}. A drone flies over a relief map of my GitHub activity."
-WEEKS = 27
+WEEKS = 27  # in the hero
+SINCE = 2022  # the first year in the activity panel
+KINDS = ["Commits", "Issues", "Pull requests", "Code review"]
 # One row for each open source project. A row disappears if "api" says the change was rejected.
 OPEN_SOURCE = [
     {
@@ -132,13 +134,17 @@ THEMES = {
         "sky": "#dcebf3", "ink": "#14304a", "soft": "#48647c", "route": "#b0125f",
         "open": "#1f6aa8", "grid": "#8fb39a", "side": "#8aa98f", "contour": "#5b4a2e",
         "land": ["#c3dcb8", "#d3e2ae", "#e9e3a0", "#eccb7f", "#dda562", "#c17f4c", "#9d5f40", "#f4efe8"],
-        "body": "#ffffff", "beam": "#b0125f", "rowink": "#14304a", "rowsoft": "#48647c",
+        "body": "#ffffff", "beam": "#b0125f", "blank": "#c6dbe7",
+        "heat": ["#93bf86", "#d8bf4f", "#d98f45", "#ae5b36", "#74321f"],
+        "core": ["#c3dcb8", "#eccb7f", "#c17f4c", "#9d5f40"], "rowink": "#14304a", "rowsoft": "#48647c",
     },
     "dark": {
         "sky": "#12283d", "ink": "#e6f0f6", "soft": "#9db6c8", "route": "#ff5fa8",
         "open": "#6db6ee", "grid": "#457b75", "side": "#183f42", "contour": "#f3dfb4",
         "land": ["#24524f", "#38654f", "#5f7a4b", "#90894a", "#b98d4c", "#cf8a55", "#d9a583", "#f6ebe0"],
-        "body": "#12283d", "beam": "#ff5fa8", "rowink": "#e6f0f6", "rowsoft": "#9db6c8",
+        "body": "#12283d", "beam": "#ff5fa8", "blank": "#1d3a53",
+        "heat": ["#3d7d63", "#94984a", "#d79a4a", "#f08f5e", "#ffe3c8"],
+        "core": ["#3d7d63", "#c9a24a", "#d9825a", "#e8b89a"], "rowink": "#e6f0f6", "rowsoft": "#9db6c8",
     },
 }
 
@@ -159,13 +165,34 @@ def fetch_json(url, body=None):
 
 
 def fetch_days():
-    query = """query($login: String!) { user(login: $login) { contributionsCollection {
-      contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }"""
+    """Every day since SINCE. GitHub gives at most a year at a time, and the last one ends today."""
+    part = "contributionCalendar { weeks { contributionDays { date contributionCount } } }"
+    past = "".join(
+        f'y{year}: contributionsCollection(from: "{year}-01-01T00:00:00Z", to: "{year}-12-31T23:59:59Z") {{ {part} }} '
+        for year in range(SINCE, dt.date.today().year)
+    )
+    query = f"query($login: String!) {{ user(login: $login) {{ {past} latest: contributionsCollection {{ {part} }} }} }}"
     found = fetch_json("https://api.github.com/graphql", {"query": query, "variables": {"login": LOGIN}})
     if found.get("errors"):
         raise RuntimeError(found["errors"])
-    weeks = found["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
-    return {d["date"]: d["contributionCount"] for w in weeks[-WEEKS:] for d in w["contributionDays"]}
+    years = [year["contributionCalendar"]["weeks"] for year in found["data"]["user"].values()]
+    days = {d["date"]: d["contributionCount"] for weeks in years for w in weeks for d in w["contributionDays"]}
+    return {date: n for date, n in days.items() if date >= f"{SINCE}-01-01"}
+
+
+def fetch_mix():
+    """Each year's "Activity overview", as every visitor to the profile can see it. The API doesn't have it."""
+    years = {}
+    for year in range(SINCE, dt.date.today().year + 1):
+        url = f"{MINE}?action=show&controller=profiles&tab=contributions&user_id={LOGIN}&from={year}-01-01&to={year}-12-31"
+        request = urllib.request.Request(url, headers={"User-Agent": "profile-panel", "X-Requested-With": "XMLHttpRequest"})
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            found = re.search(r'data-percentages="([^"]+)"', reply.read().decode())
+        if found:  # a year without contributions has none
+            years[str(year)] = json.loads(html.unescape(found[1]))
+    if not years:
+        raise RuntimeError("the profile page has no activity overview")
+    return years
 
 
 def fetch_rejected(change):
@@ -176,7 +203,7 @@ def fetch_rejected(change):
 
 def load(offline):
     """Fetch everything. Whatever can't be fetched keeps its last good value."""
-    wanted = {"days": fetch_days} | {c["slug"]: lambda c=c: fetch_rejected(c) for c in OPEN_SOURCE}
+    wanted = {"days": fetch_days, "mix": fetch_mix} | {c["slug"]: lambda c=c: fetch_rejected(c) for c in OPEN_SOURCE}
     old = json.loads(DATA.read_text()) if DATA.exists() else {}
     data = {key: old[key] for key in wanted if key in old}
     if not offline:
@@ -189,6 +216,13 @@ def load(offline):
         sys.exit(f"Never fetched, so there is nothing to draw: {', '.join(sorted(missing))}")
     DATA.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
     return data
+
+
+def last_weeks(days, count):
+    """The end of the calendar, in whole weeks that start on Sunday."""
+    today = dt.date.fromisoformat(max(days))
+    start = today - dt.timedelta(days=today.isoweekday() % 7 + 7 * (count - 1))
+    return {date: n for date, n in days.items() if date >= start.isoformat()}
 
 
 # ----------------------------------------------------------------------- text
@@ -443,6 +477,17 @@ def drone(size):
     return "".join(out)
 
 
+def drone_style(c, scale=1):
+    line = lambda width: f"stroke-width:{width * scale:.3g}"
+    return (
+        f".hull,.eye{{fill:{c['body']};stroke:{c['ink']};{line(1.5)}}}"
+        f".leg{{fill:none;stroke:{c['ink']};{line(1.3)}}}.arm{{fill:none;stroke:{c['ink']};{line(3.4)}}}"
+        f".motor{{fill:none;stroke:{c['ink']};{line(5.5)}}}"
+        f".disc{{fill:{c['ink']};fill-opacity:.1;stroke:{c['ink']};{line(1)}}}"
+        f".blade{{stroke:{c['ink']};{line(3.2)}}}.front{{stroke:{c['route']}}}"
+    )
+
+
 # --------------------------------------------------------------------- panels
 
 WIDE = {
@@ -501,12 +546,7 @@ def hero(days, layout, theme):
         f".route{{fill:none;stroke:{c['route']};stroke-width:2.2}}"
         f".spot{{fill:none;stroke:{c['ink']};stroke-width:1.1}}"
         f".beam{{fill:{c['beam']};opacity:0}}"
-        f".hull,.eye{{fill:{c['body']};stroke:{c['ink']};stroke-width:1.5}}"
-        f".leg{{fill:none;stroke:{c['ink']};stroke-width:1.3}}.arm{{fill:none;stroke:{c['ink']};stroke-width:3.4}}"
-        f".motor{{fill:none;stroke:{c['ink']};stroke-width:5.5}}"
-        f".disc{{fill:{c['ink']};fill-opacity:.1;stroke:{c['ink']};stroke-width:1}}"
-        f".blade{{stroke:{c['ink']};stroke-width:3.2}}.front{{stroke:{c['route']}}}"
-        "@media (prefers-reduced-motion:no-preference){"
+        + drone_style(c) + "@media (prefers-reduced-motion:no-preference){"
         f".fly{{animation:fly {seconds}s linear .4s both}}.wipe{{animation:wipe {seconds}s linear .4s both}}"
         f".beam{{animation:fly {seconds}s linear .4s both,beam {seconds + 0.6}s linear .4s both}}.late{{animation:late .6s ease-out {seconds + 0.3}s both}}"
         ".lean{animation:lean 5.9s ease-in-out .2s both}.bob{animation:bob 4s ease-in-out 6.2s infinite}"
@@ -543,6 +583,167 @@ def hero(days, layout, theme):
         f'<g class="bob"><g class="lean">{drone(k["drone"])}</g></g></g></g>'
     )
     return svg(w, h, HERO_ALT, style, "".join(out))
+
+
+SCOPE_WIDE = {
+    "w": 840, "h": 384, "scope": (206, 194), "stack": (512, 280), "tall": 140, "label": 644, "line": (420, 352, "start"),
+}
+SCOPE_NARROW = {
+    "w": 400, "h": 700, "scope": (200, 192), "stack": (114, 606), "tall": 150, "label": 230, "line": (200, 672, "middle"),
+}
+
+
+def activity(data, layout, theme):
+    """Every year since SINCE as a radar scope that a drone circles, and a core sample of the kinds of work."""
+    c, k = THEMES[theme], layout
+    style = (
+        "path{stroke-linejoin:round;stroke-linecap:round}"
+        f".sky{{fill:{c['sky']}}}.ink{{fill:{c['ink']}}}.soft{{fill:{c['soft']}}}.blank{{fill:{c['blank']}}}"
+        + "".join(f".h{i}{{fill:{tone}}}" for i, tone in enumerate(c["heat"]))
+        + f".sweep{{fill:{c['route']}}}.edge{{stroke:{c['route']};stroke-width:1.8}}"
+        f".grid{{fill:none;stroke:{c['ink']};stroke-width:.7;opacity:.22}}.spot{{fill:none;stroke:{c['ink']};stroke-width:1.1}}"
+        + drone_style(c, 0.62)
+    )
+    scope, scope_motion = radar(data["days"], *k["scope"])
+    core, core_motion = core_sample(shares(data), k, theme)
+    x, y, anchor = k["line"]
+    line = REGULAR.path(f"Active on {recent(data)} of the last 30 days", x, y, 14, "soft", anchor)
+    body = f'<rect class="sky" width="{k["w"]}" height="{k["h"]}" rx="6"/>{scope}{core}{line}'
+    motion = f"@media (prefers-reduced-motion:no-preference){{{scope_motion}{core_motion}}}"
+    return svg(k["w"], k["h"], activity_alt(data), style + motion, body)
+
+
+def radar(days, cx, cy):
+    """Each ring is a year, with the newest outermost. Its weeks run clockwise from January at the top."""
+    today = dt.date.fromisoformat(max(days))
+    years = range(SINCE, today.year + 1)
+    inner, outer, gap, lap = 64, 138, 26, 9  # pixels, pixels, degrees, seconds
+    step = (outer - inner) / len(years)
+    turn = (360 - gap) / 52
+
+    def at(angle, r):
+        a = math.radians(angle)
+        return f"{cx + r * math.sin(a):.1f} {cy - r * math.cos(a):.1f}"
+
+    def week_of(date):
+        return min(51, (date.timetuple().tm_yday - 1) // 7)  # the last week takes the one or two days left over
+
+    weeks = {(year, week): 0 for year in years for week in range(52)}
+    for date, count in days.items():
+        weeks[int(date[:4]), week_of(dt.date.fromisoformat(date))] += count
+    busiest = max(max(weeks.values()), 1)
+
+    past, ahead, lit = "", "", ""
+    for (year, week), count in weeks.items():
+        start, end = gap / 2 + week * turn, gap / 2 + (week + 1) * turn
+        r2 = outer - (today.year - year) * step
+        r1 = r2 - step + 1.8
+        t1, t2 = math.degrees(0.7 / r1), math.degrees(0.7 / r2)
+        d = (
+            f"M{at(start + t2, r2)}A{r2:.1f} {r2:.1f} 0 0 1 {at(end - t2, r2)}"
+            f"L{at(end - t1, r1)}A{r1:.1f} {r1:.1f} 0 0 0 {at(start + t1, r1)}Z"
+        )
+        if (year, week) > (today.year, week_of(today)):
+            ahead += d
+        else:
+            past += d
+        if count:
+            lit += f'<path class="h{min(4, int(math.sqrt(count / busiest) * 5))} w{week}" d="{d}"/>'
+    out = [f'<path class="blank" d="{past}"/><path class="blank" opacity=".45" d="{ahead}"/>{lit}']
+
+    for year in years:
+        size = min(10, step * 0.8)
+        y = cy - outer + (today.year - year + 0.5) * step
+        out.append(REGULAR.path(str(year), cx, y + size * 0.36, size, "soft", "middle"))
+    for month in range(12):
+        angle = math.radians(gap / 2 + (month + 0.5) * (360 - gap) / 12)
+        x, y = cx + (outer + 19) * math.sin(angle), cy - (outer + 17) * math.cos(angle)
+        out.append(REGULAR.path(f"{dt.date(2000, month + 1, 1):%b}", x, y + 4, 11.5, "soft", "middle"))
+    out.append(BOLD.path(f"{sum(weeks.values()):,}", cx, cy + 4, 34, "ink", "middle"))
+    out.append(REGULAR.path("contributions", cx, cy + 22, 11.5, "soft", "middle"))
+    out.append(REGULAR.path(f"since {SINCE}", cx, cy + 37, 11.5, "soft", "middle"))
+
+    trail = "".join(
+        f'<path class="sweep" opacity="{0.34 * (1 - i / 16) ** 1.6:.3f}" d="M{at(-3 * i, inner)}L{at(-3 * i, outer)}'
+        f'A{outer:.1f} {outer:.1f} 0 0 0 {at(-3 * i - 3, outer)}L{at(-3 * i - 3, inner)}Z"/>'
+        for i in range(16)
+    )
+    out.append(
+        f'<g class="lap">{trail}<path class="edge" d="M{at(0, inner)}L{at(0, outer)}"/>'
+        f'<g transform="translate({cx} {cy - outer - 4:.1f})"><g class="level">{drone(12)}</g></g></g>'
+    )
+    motion = (
+        f".lap{{transform-origin:{cx}px {cy}px;animation:spin {lap}s linear infinite}}.level{{animation:back {lap}s linear infinite}}"
+        f'[class*=" w"]{{animation:hide .01s both,ping {lap}s linear infinite}}'
+        ".a{animation:spin .5s linear infinite}.b{animation:spin .5s linear infinite reverse}"
+        + "".join(f".w{week}{{animation-delay:{(gap / 2 + (week + 0.5) * turn) / 360 * lap:.2f}s!important}}" for week in range(52))
+        + "}@keyframes spin{to{transform:rotate(360deg)}}@keyframes back{to{transform:rotate(-360deg)}}"
+        "@keyframes hide{from{opacity:0}}@keyframes ping{from{opacity:1}to{opacity:.55}}"
+        "@media (prefers-reduced-motion:no-preference){"
+    )
+    return "".join(out), motion
+
+
+def core_sample(mixture, k, theme):
+    """One block for each kind of work, as thick as its share."""
+    c = THEMES[theme]
+    dark = "#1c2a3a" if theme == "light" else "#071320"
+    x, y = k["stack"]
+    half, deep = 92, 38
+    out = []
+    kinds = [(name, share, tint) for (name, share), tint in zip(mixture.items(), c["core"]) if share]
+    column = k["label"] + 10 + max((BOLD.width(f"{share}%", 21) for _, share, _ in kinds), default=0)
+    level = 1e9
+    for i, (name, share, tint) in enumerate(kinds):
+        tall = k["tall"] * share / 100
+        top = y - tall
+        middle = top + tall / 2
+        level = min(middle, level - 25)  # keeps the labels of thin blocks apart
+        grid = "".join(
+            f"M{x - half + half * t:.1f} {top - deep * t:.1f}l{half} {deep}M{x + half - half * t:.1f} {top - deep * t:.1f}l{-half} {deep}"
+            for t in (0.25, 0.5, 0.75)
+        )
+        out.append(
+            f'<g class="drop d{i}">'
+            f'<path fill="{mix(tint, dark, 0.3)}" d="M{x - half} {top:.1f}l{half} {deep}v{tall:.1f}l{-half} {-deep}z"/>'
+            f'<path fill="{mix(tint, dark, 0.14)}" d="M{x + half} {top:.1f}l{-half} {deep}v{tall:.1f}l{half} {-deep}z"/>'
+            f'<path fill="{tint}" d="M{x} {top - deep:.1f}l{half} {deep}l{-half} {deep}l{-half} {-deep}z"/>'
+            f'<path class="grid" d="{grid}"/></g>'
+            f'<g class="late d{i}"><path class="spot" d="M{x + half + 5} {middle:.1f}L{k["label"] - 9} {level:.1f}"/>'
+            + BOLD.path(f"{share}%", k["label"], level + 7, 21, "ink")
+            + REGULAR.path(name, column, level + 6, 14.5, "soft") + "</g>"
+        )
+        y = top - 11
+    motion = (
+        ".drop{animation:drop .7s cubic-bezier(.3,1.3,.6,1) both}.late{animation:late .5s ease-out both}"
+        + "".join(f".drop.d{i}{{animation-delay:{0.5 + 0.28 * i:.2f}s}}.late.d{i}{{animation-delay:{0.9 + 0.28 * i:.2f}s}}" for i in range(len(kinds)))
+        + "}@keyframes drop{from{opacity:0;transform:translateY(-46px)}}@keyframes late{from{opacity:0}}"
+        "@media (prefers-reduced-motion:no-preference){"
+    )
+    return "".join(out), motion
+
+
+def recent(data):
+    return sum(1 for date in sorted(data["days"])[-30:] if data["days"][date])
+
+
+def shares(data):
+    """The mix of work since SINCE, with each year weighing as much as it has contributions. Adds up to 100."""
+    weight = {year: sum(n for date, n in data["days"].items() if date.startswith(year)) for year in data["mix"]}
+    parts = {kind: sum(mixture.get(kind, 0) * weight[year] for year, mixture in data["mix"].items()) for kind in KINDS}
+    whole = sum(parts.values())
+    if not whole:
+        return dict.fromkeys(KINDS, 0)
+    exact = {kind: 100 * part / whole for kind, part in parts.items()}
+    rounded = {kind: int(share) for kind, share in exact.items()}
+    for kind in sorted(KINDS, key=lambda kind: rounded[kind] - exact[kind])[:100 - sum(rounded.values())]:
+        rounded[kind] += 1
+    return rounded
+
+
+def activity_alt(data):
+    mixture = ", ".join(f"{share}% {name.lower()}" for name, share in shares(data).items() if share)
+    return f"{sum(data['days'].values()):,} contributions since {SINCE}: {mixture}. Active on {recent(data)} of the last 30 days."
 
 
 # Drawn on a 34 by 34 grid. "opl" is the blue line; "onl" and "on" are the magenta line and fill.
@@ -640,13 +841,15 @@ document.getElementById("replay").onclick=draw;draw()</script>
 
 def main():
     data = load("--offline" in sys.argv)
-    days = data["days"]
+    days = last_weeks(data["days"], WEEKS)
     changes = [c for c in OPEN_SOURCE if not data[c["slug"]]]
     PANELS.mkdir(exist_ok=True)
     files = {}
     for theme in THEMES:
         files[f"hero-{theme}.svg"] = hero(days, WIDE, theme)
         files[f"hero-{theme}-narrow.svg"] = hero(days, NARROW, theme)
+        files[f"activity-{theme}.svg"] = activity(data, SCOPE_WIDE, theme)
+        files[f"activity-{theme}-narrow.svg"] = activity(data, SCOPE_NARROW, theme)
         for item in changes + FEATURED:
             files[f"{item['slug']}-{theme}.svg"] = row(item, False, theme)
             files[f"{item['slug']}-{theme}-narrow.svg"] = row(item, True, theme)
@@ -658,9 +861,10 @@ def main():
 
     link = lambda item: f'<a href="{item["url"]}">{picture(item["slug"], row_alt(item))}</a>'
     top = f'<a href="https://github.com/{LOGIN}">{picture("hero", HERO_ALT)}</a>'
+    scope = f'<a href="https://github.com/{LOGIN}">{picture("activity", activity_alt(data))}</a>'
     readme = "\n\n".join([
         "<!-- Written by build.py. Edit that file, not this one. -->",
-        top, *(["### Open source"] if changes else []), *map(link, changes), "### Projects", *map(link, FEATURED),
+        top, *(["### Open source contributions"] if changes else []), *map(link, changes), "### Activity", scope, "### Public projects", *map(link, FEATURED),
     ]) + "\n"
     (ROOT / "README.md").write_text(readme)
     if "--preview" in sys.argv:
