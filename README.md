@@ -1,6 +1,6 @@
 <!-- Written by build.py. Edit that file, not this one. -->
 
-<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/hero-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/hero-dark.svg"><source media="(max-width: 600px)" srcset="panels/hero-light-narrow.svg"><img src="panels/hero-light.svg" width="100%" alt="Ethan Bootehsaz. A drone flies over a relief map of my GitHub activity."></picture></a>
+<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/activity-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/activity-dark.svg"><source media="(max-width: 600px)" srcset="panels/activity-light-narrow.svg"><img src="panels/activity-light.svg" width="100%" alt="1,512 contributions since 2022: 83% commits, 8% issues, 9% pull requests. Active on 21 of the last 30 days."></picture></a>
 
 ### Open source contributions
 
@@ -9,10 +9,6 @@
 <a href="https://github.com/llvm/llvm-project/pull/255936"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/llvm-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/llvm-dark.svg"><source media="(max-width: 600px)" srcset="panels/llvm-light-narrow.svg"><img src="panels/llvm-light.svg" width="100%" alt="LLVM. Makes clang-format respect a subfolder&#x27;s C settings instead of silently ignoring them."></picture></a>
 
 <a href="https://github.com/PX4/PX4-Autopilot/pull/30553"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/px4-autopilot-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/px4-autopilot-dark.svg"><source media="(max-width: 600px)" srcset="panels/px4-autopilot-light-narrow.svg"><img src="panels/px4-autopilot-light.svg" width="100%" alt="PX4 Autopilot. Gets the drone autopilot&#x27;s tests building on macOS again."></picture></a>
-
-### Activity
-
-<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/activity-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/activity-dark.svg"><source media="(max-width: 600px)" srcset="panels/activity-light-narrow.svg"><img src="panels/activity-light.svg" width="100%" alt="1,512 contributions since 2022: 83% commits, 8% issues, 9% pull requests. Active on 21 of the last 30 days."></picture></a>
 
 ### Public projects
 
