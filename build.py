@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the panels in README.md from live GitHub data.
+"""Draws the panels in README.md from live GitHub and Gerrit data.
 
     GITHUB_TOKEN=$(gh auth token) python3 build.py            # fetch, then draw
     python3 build.py --offline                                # redraw from data.json
@@ -28,6 +28,27 @@ LOGIN = "ebootehsaz"
 NAME = "Ethan Bootehsaz"
 HERO_ALT = f"{NAME}. A drone flies over a relief map of my GitHub activity."
 WEEKS = 27
+# One row for each open source project. A row disappears if "api" says the change was rejected.
+OPEN_SOURCE = [
+    {
+        "slug": "trusted-firmware-a", "icon": "firmware", "name": "Trusted Firmware-A",
+        "text": "Fixed Arm's boot firmware build on macOS, where toolchain detection failed with a misleading error.",
+        "url": "https://review.trustedfirmware.org/c/TF-A/trusted-firmware-a/+/56130",
+        "api": "https://review.trustedfirmware.org/changes/56130",
+    },
+    {
+        "slug": "llvm", "icon": "tools", "name": "LLVM",
+        "text": "Makes clang-format respect a subfolder's C settings instead of silently ignoring them.",
+        "url": "https://github.com/llvm/llvm-project/pull/255936",
+        "api": "https://api.github.com/repos/llvm/llvm-project/pulls/255936",
+    },
+    {
+        "slug": "px4-autopilot", "icon": "flight", "name": "PX4 Autopilot",
+        "text": "Gets the drone autopilot's tests building on macOS again.",
+        "url": "https://github.com/PX4/PX4-Autopilot/pull/30553",
+        "api": "https://api.github.com/repos/PX4/PX4-Autopilot/pulls/30553",
+    },
+]
 MINE = f"https://github.com/{LOGIN}"
 FEATURED = [
     {
@@ -128,32 +149,46 @@ DATA = ROOT / "data.json"
 # ----------------------------------------------------------------------- data
 
 
+def fetch_json(url, body=None):
+    headers = {"User-Agent": "profile-panel"}
+    if url.startswith("https://api.github.com/"):  # the token must never go anywhere else
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    request = urllib.request.Request(url, json.dumps(body).encode() if body else None, headers)
+    with urllib.request.urlopen(request, timeout=30) as reply:
+        return json.loads(reply.read().decode().removeprefix(")]}'"))  # Gerrit adds this prefix
+
+
 def fetch_days():
     query = """query($login: String!) { user(login: $login) { contributionsCollection {
       contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }"""
-    request = urllib.request.Request(
-        "https://api.github.com/graphql",
-        json.dumps({"query": query, "variables": {"login": LOGIN}}).encode(),
-        {"User-Agent": "profile-panel", "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"},
-    )
-    with urllib.request.urlopen(request, timeout=30) as reply:
-        found = json.load(reply)
+    found = fetch_json("https://api.github.com/graphql", {"query": query, "variables": {"login": LOGIN}})
     if found.get("errors"):
         raise RuntimeError(found["errors"])
     weeks = found["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
     return {d["date"]: d["contributionCount"] for w in weeks[-WEEKS:] for d in w["contributionDays"]}
 
 
+def fetch_rejected(change):
+    """Was the change closed without being merged? GitHub and Gerrit each say it their own way."""
+    found = fetch_json(change["api"])
+    return found["status"] == "ABANDONED" if "status" in found else found["state"] == "closed" and not found["merged"]
+
+
 def load(offline):
-    """Fetch the daily counts. If GitHub is down, use the last good ones."""
+    """Fetch everything. Whatever can't be fetched keeps its last good value."""
+    wanted = {"days": fetch_days} | {c["slug"]: lambda c=c: fetch_rejected(c) for c in OPEN_SOURCE}
+    old = json.loads(DATA.read_text()) if DATA.exists() else {}
+    data = {key: old[key] for key in wanted if key in old}
     if not offline:
-        try:
-            DATA.write_text(json.dumps(fetch_days(), indent=1, sort_keys=True) + "\n")
-        except Exception as error:
-            print(f"::warning::Could not fetch the activity, keeping the old data: {error}")
-    if not DATA.exists():
-        sys.exit("The activity has never been fetched, so there is nothing to draw.")
-    return json.loads(DATA.read_text())
+        for key, fetch in wanted.items():
+            try:
+                data[key] = fetch()
+            except Exception as error:
+                print(f"::warning::Could not fetch {key}, keeping the old data: {error}")
+    if missing := wanted.keys() - data.keys():
+        sys.exit(f"Never fetched, so there is nothing to draw: {', '.join(sorted(missing))}")
+    DATA.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+    return data
 
 
 # ----------------------------------------------------------------------- text
@@ -514,6 +549,9 @@ def hero(days, layout, theme):
 ICONS = {
     name: "".join(f'<path class="{css}" d="{d}"/>' for css, d in parts)
     for name, parts in {
+        "flight": [("on", "M17 4l12 6-12 6-12-6z"), ("onl", "M17 4l12 6-12 6-12-6z"), ("opl", "M5 17l12 6 12-6M5 24l12 6 12-6")],
+        "firmware": [("opl", "M17 4l12 6-12 6-12-6zM5 24l12 6 12-6"), ("onl", "M5 17l12 6 12-6")],
+        "tools": [("opl", "M17 4l12 6-12 6-12-6zM5 17l12 6 12-6"), ("onl", "M5 24l12 6 12-6")],
         "person": [("opl", "M3 10V3h7M24 3h7v7M31 24v7h-7M10 31H3v-7"),
                    ("on", "M17 8.300a3.200 3.200 0 1 0 .01 0zM11 25c0-5 2-8 6-8s6 3 6 8z")],
         "shield": [("opl", "M17 3l12 4v9c0 8-5 13-12 15C10 29 5 24 5 16V7z"), ("onl", "M14 12.500l-4 4 4 4M20 12.500l4 4-4 4")],
@@ -533,7 +571,7 @@ ICONS = {
 
 
 def row_alt(item):
-    return f"{item['name']}. {item['text']} {item['side']}."
+    return f"{item['name']}. {item['text']}" + (f" {item['side']}." if "side" in item else "")
 
 
 def row(item, narrow, theme):
@@ -549,12 +587,14 @@ def row(item, narrow, theme):
         body = f'<g transform="translate(2 8)">{ICONS[item["icon"]]}</g>'
         body += BOLD.path(item["name"], 52, 25, 17, "ink")
         body += "".join(REGULAR.path(t, 52, 48 + i * 21, 15.5, "soft") for i, t in enumerate(lines))
-        body += REGULAR.path(item["side"], 52, 49 + len(lines) * 21, 14, "soft")
-        return svg(400, 60 + len(lines) * 21, title, style, body)
+        if "side" in item:
+            body += REGULAR.path(item["side"], 52, 49 + len(lines) * 21, 14, "soft")
+        return svg(400, (60 if "side" in item else 39) + len(lines) * 21, title, style, body)
     lines = REGULAR.wrap(item["text"], 14.5, 700)
     body = f'<g transform="translate(4 9)">{ICONS[item["icon"]]}</g>'
     body += BOLD.path(item["name"], 58, 23, 16.5, "ink") + "".join(REGULAR.path(t, 58, 44 + i * 20, 14.5, "soft") for i, t in enumerate(lines))
-    body += REGULAR.path(item["side"], 834, 23, 14, "soft", "end")
+    if "side" in item:
+        body += REGULAR.path(item["side"], 834, 23, 14, "soft", "end")
     return svg(840, 34 + len(lines) * 20, title, style, body)
 
 
@@ -599,13 +639,15 @@ document.getElementById("replay").onclick=draw;draw()</script>
 
 
 def main():
-    days = load("--offline" in sys.argv)
+    data = load("--offline" in sys.argv)
+    days = data["days"]
+    changes = [c for c in OPEN_SOURCE if not data[c["slug"]]]
     PANELS.mkdir(exist_ok=True)
     files = {}
     for theme in THEMES:
         files[f"hero-{theme}.svg"] = hero(days, WIDE, theme)
         files[f"hero-{theme}-narrow.svg"] = hero(days, NARROW, theme)
-        for item in FEATURED:
+        for item in changes + FEATURED:
             files[f"{item['slug']}-{theme}.svg"] = row(item, False, theme)
             files[f"{item['slug']}-{theme}-narrow.svg"] = row(item, True, theme)
     for name, text in files.items():
@@ -618,7 +660,7 @@ def main():
     top = f'<a href="https://github.com/{LOGIN}">{picture("hero", HERO_ALT)}</a>'
     readme = "\n\n".join([
         "<!-- Written by build.py. Edit that file, not this one. -->",
-        top, "### Projects", *map(link, FEATURED),
+        top, *(["### Open source"] if changes else []), *map(link, changes), "### Projects", *map(link, FEATURED),
     ]) + "\n"
     (ROOT / "README.md").write_text(readme)
     if "--preview" in sys.argv:
