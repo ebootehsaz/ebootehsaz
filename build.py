@@ -31,24 +31,24 @@ KINDS = ["Commits", "Issues", "Pull requests", "Code review"]
 OPEN_SOURCE = [
     {
         "slug": "trusted-firmware-a", "icon": "firmware", "name": "Trusted Firmware-A",
-        "text": "Fixed Arm's boot firmware build on macOS, where toolchain detection failed with a misleading error.",
         "url": "https://review.trustedfirmware.org/c/TF-A/trusted-firmware-a/+/56130",
         "api": "https://review.trustedfirmware.org/changes/56130",
     },
     {
         "slug": "llvm", "icon": "tools", "name": "LLVM",
-        "text": "Makes clang-format respect a subfolder's C settings instead of silently ignoring them.",
         "url": "https://github.com/llvm/llvm-project/pull/255936",
         "api": "https://api.github.com/repos/llvm/llvm-project/pulls/255936",
     },
     {
         "slug": "px4-autopilot", "icon": "flight", "name": "PX4 Autopilot",
-        "text": "Gets the drone autopilot's tests building on macOS again.",
         "url": "https://github.com/PX4/PX4-Autopilot/pull/30553",
         "api": "https://api.github.com/repos/PX4/PX4-Autopilot/pulls/30553",
     },
 ]
 MINE = f"https://github.com/{LOGIN}"
+# The workflow publishes panels/ here. Links into the repository itself often fail
+# with "503 Backend.max_conn reached", which leaves broken images on the profile.
+IMAGES = f"https://{LOGIN}.github.io/{LOGIN}"
 FEATURED = [
     {
         "slug": "search-and-rescue", "icon": "person", "side": "Swift, Core ML",
@@ -515,6 +515,8 @@ ICONS = {
 
 
 def row_alt(item):
+    if "text" not in item:
+        return item["name"]
     return f"{item['name']}. {item['text']}" + (f" {item['side']}." if "side" in item else "")
 
 
@@ -526,6 +528,9 @@ def row(item, narrow, theme):
         f".opl{{fill:none;stroke:{c['open']};stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}}"
     )
     title = row_alt(item)
+    if "text" not in item:  # just the name, level with its icon
+        w, left, x, size = (400, 2, 52, 17) if narrow else (840, 4, 58, 16.5)
+        return svg(w, 40, title, style, f'<g transform="translate({left} 3)">{ICONS[item["icon"]]}</g>' + BOLD.path(item["name"], x, 26, size, "ink"))
     if narrow:
         lines = REGULAR.wrap(item["text"], 15.5, 336)
         body = f'<g transform="translate(2 8)">{ICONS[item["icon"]]}</g>'
@@ -546,7 +551,7 @@ def row(item, narrow, theme):
 
 
 def picture(slug, alt):
-    base = f"panels/{slug}"
+    base = f"{IMAGES}/{slug}"
     return (
         "<picture>"
         f'<source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="{base}-dark-narrow.svg">'
@@ -559,7 +564,7 @@ def picture(slug, alt):
 
 def preview(readme):
     """A local page that shows the README in each theme and at phone width."""
-    body = re.sub(r"<!--.*?-->", "", readme)
+    body = re.sub(r"<!--.*?-->", "", readme).replace(IMAGES, "panels")
     body = re.sub(r"^### (.+)$", r"<h3>\1</h3>", body, flags=re.M)
     body = re.sub(r"<picture>.*?<img src=\"(.*?)-light\.svg\"", r'<img data-base="\1"', body).replace("</picture>", "")
     body = re.sub(r"(<a .*?</a>)", r"<p>\1</p>", body)

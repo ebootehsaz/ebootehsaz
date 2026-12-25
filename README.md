@@ -4,11 +4,11 @@
 
 ### Open source contributions
 
-<a href="https://review.trustedfirmware.org/c/TF-A/trusted-firmware-a/+/56130"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/trusted-firmware-a-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/trusted-firmware-a-dark.svg"><source media="(max-width: 600px)" srcset="panels/trusted-firmware-a-light-narrow.svg"><img src="panels/trusted-firmware-a-light.svg" width="100%" alt="Trusted Firmware-A. Fixed Arm&#x27;s boot firmware build on macOS, where toolchain detection failed with a misleading error."></picture></a>
+<a href="https://review.trustedfirmware.org/c/TF-A/trusted-firmware-a/+/56130"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/trusted-firmware-a-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/trusted-firmware-a-dark.svg"><source media="(max-width: 600px)" srcset="panels/trusted-firmware-a-light-narrow.svg"><img src="panels/trusted-firmware-a-light.svg" width="100%" alt="Trusted Firmware-A"></picture></a>
 
-<a href="https://github.com/llvm/llvm-project/pull/255936"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/llvm-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/llvm-dark.svg"><source media="(max-width: 600px)" srcset="panels/llvm-light-narrow.svg"><img src="panels/llvm-light.svg" width="100%" alt="LLVM. Makes clang-format respect a subfolder&#x27;s C settings instead of silently ignoring them."></picture></a>
+<a href="https://github.com/llvm/llvm-project/pull/255936"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/llvm-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/llvm-dark.svg"><source media="(max-width: 600px)" srcset="panels/llvm-light-narrow.svg"><img src="panels/llvm-light.svg" width="100%" alt="LLVM"></picture></a>
 
-<a href="https://github.com/PX4/PX4-Autopilot/pull/30553"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/px4-autopilot-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/px4-autopilot-dark.svg"><source media="(max-width: 600px)" srcset="panels/px4-autopilot-light-narrow.svg"><img src="panels/px4-autopilot-light.svg" width="100%" alt="PX4 Autopilot. Gets the drone autopilot&#x27;s tests building on macOS again."></picture></a>
+<a href="https://github.com/PX4/PX4-Autopilot/pull/30553"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="panels/px4-autopilot-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="panels/px4-autopilot-dark.svg"><source media="(max-width: 600px)" srcset="panels/px4-autopilot-light-narrow.svg"><img src="panels/px4-autopilot-light.svg" width="100%" alt="PX4 Autopilot"></picture></a>
 
 ### Public projects
 

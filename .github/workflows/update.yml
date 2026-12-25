@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency: update
 
@@ -17,6 +19,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: github-pages
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -26,6 +29,11 @@ jobs:
       - run: python build.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # The images go online before the README that shows them.
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: panels
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Commit any changes
         run: |
           git add README.md data.json panels
