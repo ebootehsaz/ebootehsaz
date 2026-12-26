@@ -1,6 +1,6 @@
 <!-- Written by build.py. Edit that file, not this one. -->
 
-<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="https://ebootehsaz.github.io/ebootehsaz/activity-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="https://ebootehsaz.github.io/ebootehsaz/activity-dark.svg"><source media="(max-width: 600px)" srcset="https://ebootehsaz.github.io/ebootehsaz/activity-light-narrow.svg"><img src="https://ebootehsaz.github.io/ebootehsaz/activity-light.svg" width="100%" alt="1,584 contributions since 2022: 81% commits, 9% issues, 9% pull requests, 1% code review."></picture></a>
+<a href="https://github.com/ebootehsaz"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="https://ebootehsaz.github.io/ebootehsaz/activity-dark-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="https://ebootehsaz.github.io/ebootehsaz/activity-dark.svg"><source media="(max-width: 600px)" srcset="https://ebootehsaz.github.io/ebootehsaz/activity-light-narrow.svg"><img src="https://ebootehsaz.github.io/ebootehsaz/activity-light.svg" width="100%" alt="1,639 contributions since 2022: 78% commits, 9% issues, 11% pull requests, 2% code review."></picture></a>
 
 ### Open source contributions
 
