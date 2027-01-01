@@ -1825,7 +1825,8 @@
   "2026-12-28": 79,
   "2026-12-29": 69,
   "2026-12-30": 38,
-  "2026-12-31": 76
+  "2026-12-31": 103,
+  "2027-01-01": 30
  },
  "llvm": false,
  "mix": {
@@ -1855,9 +1856,15 @@
   },
   "2026": {
    "Code review": 10,
-   "Commits": 42,
-   "Issues": 24,
+   "Commits": 41,
+   "Issues": 25,
    "Pull requests": 24
+  },
+  "2027": {
+   "Code review": 33,
+   "Commits": 0,
+   "Issues": 34,
+   "Pull requests": 33
   }
  },
  "px4-autopilot": false,
